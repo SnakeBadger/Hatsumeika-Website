@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HATSUMEIKA // 発明家 - Luxury Cybernetic Hardware</title>
+    
+    <!-- Model Viewer for 3D GLB files -->
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'hud-black': '#000000',
+                        'hud-dark': '#0D0D0D',
+                        'hud-silver': '#262626',
+                        'hud-white': '#FFFFFF',
+                    },
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                        display: ['"Rajdhani"', 'sans-serif'],
+                    },
+                    animation: {
+                        'scanline': 'scanline 8s linear infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        scanline: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100%)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2v6M12 16v6M2 12h6M16 12h6' stroke='%23FFFFFF' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E") 12 12, auto;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0D0D0D;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262626;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FFFFFF;
+        }
+
+        /* Scanline Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.15));
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 40;
+            opacity: 0.4;
+        }
+
+        /* HUD Corner Brackets */
+        .hud-box {
+            position: relative;
+            border: 1px solid #262626;
+            transition: all 0.3s ease;
+        }
+        .hud-box::before, .hud-box::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-color: #FFFFFF;
+            border-style: solid;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        .hud-box::before {
+            top: -1px;
+            left: -1px;
+            border-width: 2px 0 0 2px;
+        }
+        .hud-box::after {
+            bottom: -1px;
+            right: -1px;
+            border-width: 0 2px 2px 0;
+        }
+        .hud-box:hover {
+            border-color: #FFFFFF;
+            background-color: #0D0D0D;
+        }
+        .hud-box:hover::before, .hud-box:hover::after {
+            width: 100%;
+            height: 100%;
+            border-color: #FFFFFF;
+        }
+
+        /* Barcode Generator */
+        .barcode {
+            background: repeating-linear-gradient(
+                90deg,
+                #FFFFFF 0px,
+                #FFFFFF 2px,
+                transparent 2px,
+                transparent 4px,
+                #FFFFFF 4px,
+                #FFFFFF 5px,
+                transparent 5px,
+                transparent 9px,
+                #FFFFFF 9px,
+                #FFFFFF 11px,
+                transparent 11px,
+                transparent 12px
+            );
+            height: 40px;
+            width: 100%;
+            opacity: 0.8;
+        }
+
+        /* Subtle grid background */
+        .grid-bg {
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Model Viewer Styling */
+        model-viewer {
+            --poster-color: transparent;
+            background-color: #000000;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Hide model-viewer default UI */
+        model-viewer::part(default-progress-bar) {
+            display: none;
+        }
+        model-viewer::part(camera-controls) {
+            touch-action: pan-y;
+        }
+
+        /* Mobile-specific cursor reset (touch devices don't need custom cursors) */
+        @media (pointer: coarse) {
+            body, .tactile-element, button, a {
+                cursor: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-mono antialiased selection:bg-hud-white selection:text-hud-black grid-bg">
+
+    <!-- Scanline Overlay -->
+    <div class="scanlines"></div>
+
+    <!-- Japanese Watermark (Adjusted for mobile visibility) -->
+    <div class="fixed top-16 md:top-32 right-0 md:right-10 text-6xl md:text-8xl lg:text-[16rem] leading-none text-hud-white opacity-[0.06] pointer-events-none select-none font-display font-bold z-0 text-right tracking-tighter px-4">
+        東京<br>発明家
+    </div>
+
+    <!-- Header System -->
+    <header class="fixed top-0 left-0 w-full z-50 border-b border-hud-silver bg-hud-black/95 backdrop-blur-sm">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 flex-shrink-0">
+                <img src="images/logo.svg" alt="Hatsumeika Logo" class="h-8 md:h-10 w-auto object-contain">
+                <div class="text-hud-white font-display font-bold text-lg md:text-xl tracking-[0.2em]">HATSUMEIKA</div>
+            </div>
+            
+            <div class="flex items-center gap-3 md:gap-6 flex-shrink-0">
+                <div id="system-clock" class="text-[10px] md:text-xs text-gray-400 tracking-widest hidden sm:block">00:00:00</div>
+                <button id="sfx-toggle" class="tactile-element group flex items-center gap-2 border border-hud-silver px-2 md:px-3 py-1.5 text-[10px] md:text-xs hover:border-hud-white hover:bg-hud-white hover:text-hud-black transition-all duration-200">
+                    <span class="w-1.5 h-1.5 bg-hud-white group-hover:bg-hud-black rounded-full transition-colors"></span>
+                    <span id="sfx-status" class="hidden sm:inline">SFX: ON</span>
+                    <span id="sfx-status-mobile" class="sm:hidden">SFX</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 pt-24 md:pt-32 pb-20 px-4 max-w-7xl mx-auto w-full">
+        
+        <!-- Hero Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-24 mb-20 md:mb-32 items-center min-h-[60vh]">
+            <!-- Left Side -->
+            <div class="space-y-6 md:space-y-8 order-2 lg:order-1">
+                <div class="space-y-2">
+                    <div class="text-[10px] text-gray-500 tracking-[0.3em] mb-4">SYSTEM.INIT // SEQUENCE_ALPHA</div>
+                    <h1 class="font-display font-bold text-5xl md:text-6xl lg:text-8xl tracking-tighter text-hud-white leading-[0.9]">
+                        HATSUMEIKA
+                    </h1>
+                    <h2 class="font-display text-2xl md:text-3xl lg:text-4xl text-gray-400 tracking-[0.2em] mt-2">
+                        発明家
+                    </h2>
+                </div>
+                
+                <div class="border-l-2 border-hud-silver pl-4 md:pl-6 py-2">
+                    <p class="text-gray-300 text-sm md:text-base leading-relaxed max-w-md font-light">
+                        Showing that tech doesn't always have to be cold and bland, I aim to express myself not just through the tech, but through design and aesthetic.
+                    </p>
+                </div>
+
+                <button onclick="document.getElementById('about-section').scrollIntoView({behavior: 'smooth'})" class="tactile-element hud-box px-6 md:px-8 py-3 md:py-4 text-sm tracking-[0.2em] font-bold hover:translate-x-1 transition-transform duration-200 w-full md:w-auto text-center">
+                    WHO ARE WE? // 会社概要
+                </button>
+            </div>
+
+            <!-- Right Side: Logo -->
+            <div class="relative flex items-center justify-center order-1 lg:order-2">
+                <div class="hud-box w-full max-w-sm md:max-w-md aspect-square flex flex-col items-center justify-center bg-hud-dark/30 p-6 md:p-8">
+                    <div class="absolute top-2 left-2 text-[10px] text-gray-600">X: 409.22 // Y: 881.04</div>
+                    <div class="absolute bottom-2 right-2 text-[10px] text-gray-600">ASSET_RENDER_V.1</div>
+                    
+                    <img src="./images/logo.svg" alt="HATSUMEIKA Large Logo" class="max-w-[80%] h-auto object-contain drop-shadow-[0_0_20px_rgba(255,255,255,0.15)] transition-all duration-500 hover:drop-shadow-[0_0_30px_rgba(255,255,255,0.3)]" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                    
+                    <!-- Fallback if image fails to load -->
+                    <div class="hidden w-32 h-32 border border-hud-silver items-center justify-center text-[10px] text-gray-600 tracking-widest">
+                        [ /images/logo.svg ]
+                    </div>
+                    
+                    <!-- Decorative HUD elements -->
+                    <div class="absolute top-1/2 left-0 w-3 h-[1px] bg-hud-silver"></div>
+                    <div class="absolute top-1/2 right-0 w-3 h-[1px] bg-hud-silver"></div>
+                    <div class="absolute left-1/2 top-0 w-[1px] h-3 bg-hud-silver"></div>
+                    <div class="absolute left-1/2 bottom-0 w-[1px] h-3 bg-hud-silver"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about-section" class="py-16 md:py-20 border-y border-hud-silver mb-20 md:mb-32 relative">
+            <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-hud-white to-transparent opacity-30"></div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+                <div class="md:col-span-4 space-y-4">
+                    <div class="text-[10px] text-gray-500 tracking-[0.3em]">DIRECTORY // 001</div>
+                    <h3 class="font-display text-3xl md:text-4xl font-bold tracking-tight">ABOUT ME<br><span class="text-gray-500 text-xl md:text-2xl">会社概要</span></h3>
+                </div>
+                <div class="md:col-span-8 space-y-6">
+                    <p class="text-gray-300 text-base md:text-lg leading-relaxed font-light">
+                        Founded as a love letter to innovation and the cyberpunk aesthetic, Hatsumeika (発明家) represents the essence of human imagination. I build these projects, because they challenge my mind, and allow me to push the boundaries of what my skills are.
+                    </p>
+                    <p class="text-gray-400 text-sm leading-relaxed max-w-2xl">
+                        When I was a kid, I used to watch movies like Spider-Man and Iron Man and always dream of being them, having the skills and the smarts to just create solutions to end up helping people out. I try and bring that energy to the things I create today, so that little by little I can become the person "kid" me, always dreamed of. If my projects aim to do anything, I hope I can inspire other people to create and start following passions of their own.
+                    </p>
+                    <div class="flex flex-wrap gap-6 md:gap-8 pt-4 text-[10px] text-gray-500 font-mono tracking-widest">
+                        <div>
+                            <span class="block text-hud-white mb-1">EST.</span>
+                            2026
+                        </div>
+                        <div>
+                            <span class="block text-hud-white mb-1">HQ</span>
+                            WORCESTER, UK
+                        </div>
+                        <div>
+                            <span class="block text-hud-white mb-1">CLEARANCE</span>
+                            PUBLIC
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-hud-white to-transparent opacity-30"></div>
+        </section>
+
+        <!-- Product Catalog Section -->
+        <section class="mb-20">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 border-b border-hud-silver pb-4 gap-4">
+                <div>
+                    <h3 class="font-display text-3xl md:text-4xl font-bold tracking-tight">HARDWARE MATRIX</h3>
+                    <span class="text-xs text-gray-500 tracking-[0.2em]">製品ラインナップ</span>
+                </div>
+                <div class="hidden md:block text-xs text-gray-600 font-mono tracking-widest">
+                    ||||| | ||| || |||||
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- Product 01 -->
+                <div class="tactile-element hud-box bg-hud-dark p-4 md:p-6 flex flex-col group">
+                    <div class="flex justify-between items-start mb-4 md:mb-6">
+                        <span class="text-[10px] border border-hud-silver px-2 py-1 text-gray-400">[PRD-01]</span>
+                        <span class="text-[10px] text-hud-white flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 bg-hud-white rounded-full"></span> AVAILABLE
+                        </span>
+                    </div>
+                    
+                    <div class="aspect-square md:aspect-video bg-hud-black border border-hud-silver mb-4 md:mb-6 flex items-center justify-center group-hover:border-hud-white transition-colors relative overflow-hidden">
+                        <model-viewer 
+                            id="model1"
+                            src="./images/product1.glb" 
+                            alt="Haptic Gauntlet 3D Model" 
+                            camera-controls 
+                            touch-action="pan-y"
+                            shadow-intensity="1"
+                            class="w-full h-full"
+                            style="--poster-color: transparent;">
+                        </model-viewer>
+                    </div>
+
+                    <h4 class="font-display text-xl font-bold mb-2 tracking-wide">OTODECK V1</h4>
+                    <p class="text-xs text-gray-400 leading-relaxed mb-4 md:mb-6 flex-grow">
+                        Analog soul meets digital tech, own your media, now and always.
+                    </p>
+
+                    <div class="space-y-2 mb-4 md:mb-6 text-[10px] text-gray-500 font-mono">
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>LATENCY</span>
+                            <span class="text-hud-white">0.02ms</span>
+                        </div>
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>MATERIAL</span>
+                            <span class="text-hud-white">Ti-6Al-4V</span>
+                        </div>
+                    </div>
+
+                    <a href="/hatsumeika/products/product1/" class="tactile-element block w-full text-center border border-hud-white bg-hud-white text-hud-black py-3 text-xs font-bold tracking-[0.2em] hover:bg-hud-black hover:text-hud-white transition-colors duration-200">
+                        INSPECT MODULE
+                    </a>
+                </div>
+
+                <!-- Product 02 -->
+                <div class="tactile-element hud-box bg-hud-dark p-4 md:p-6 flex flex-col group">
+                    <div class="flex justify-between items-start mb-4 md:mb-6">
+                        <span class="text-[10px] border border-hud-silver px-2 py-1 text-gray-400">[PRD-02]</span>
+                        <span class="text-[10px] text-hud-white flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 bg-hud-white rounded-full"></span> UNAVAILABLE
+                        </span>
+                    </div>
+                    
+                    <div class="aspect-square md:aspect-video bg-hud-black border border-hud-silver mb-4 md:mb-6 flex items-center justify-center group-hover:border-hud-white transition-colors relative overflow-hidden">
+                        <model-viewer 
+                            id="model2"
+                            src="./images/product2.glb" 
+                            alt="Optical Visor 3D Model" 
+                            camera-controls 
+                            touch-action="pan-y"
+                            shadow-intensity="1"
+                            class="w-full h-full"
+                            style="--poster-color: transparent;">
+                        </model-viewer>
+                    </div>
+
+                    <h4 class="font-display text-xl font-bold mb-2 tracking-wide">COMING SOON</h4>
+                    <p class="text-xs text-gray-400 leading-relaxed mb-4 md:mb-6 flex-grow">
+                        I'm still working on this project, but I promise it'll be worth the wait.
+                    </p>
+
+                    <div class="space-y-2 mb-4 md:mb-6 text-[10px] text-gray-500 font-mono">
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>RESOLUTION</span>
+                            <span class="text-hud-white">8K / EYE</span>
+                        </div>
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>WEIGHT</span>
+                            <span class="text-hud-white">42g</span>
+                        </div>
+                    </div>
+
+                    <a href="/hatsumeika/products/product2/" class="tactile-element block w-full text-center border border-hud-white bg-hud-white text-hud-black py-3 text-xs font-bold tracking-[0.2em] hover:bg-hud-black hover:text-hud-white transition-colors duration-200">
+                        INSPECT MODULE
+                    </a>
+                </div>
+
+                <!-- Product 03 -->
+                <div class="tactile-element hud-box bg-hud-dark p-4 md:p-6 flex flex-col group">
+                    <div class="flex justify-between items-start mb-4 md:mb-6">
+                        <span class="text-[10px] border border-hud-silver px-2 py-1 text-gray-400">[PRD-03]</span>
+                        <span class="text-[10px] text-hud-white flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 bg-hud-white rounded-full"></span> UNAVAILABLE
+                        </span>
+                    </div>
+                    
+                    <div class="aspect-square md:aspect-video bg-hud-black border border-hud-silver mb-4 md:mb-6 flex items-center justify-center group-hover:border-hud-white transition-colors relative overflow-hidden">
+                        <model-viewer 
+                            id="model3"
+                            src="./images/product3.glb" 
+                            alt="Core Processor 3D Model" 
+                            camera-controls 
+                            touch-action="pan-y"
+                            shadow-intensity="1"
+                            class="w-full h-full"
+                            style="--poster-color: transparent;">
+                        </model-viewer>
+                    </div>
+
+                    <h4 class="font-display text-xl font-bold mb-2 tracking-wide">COMING SOON</h4>
+                    <p class="text-xs text-gray-400 leading-relaxed mb-4 md:mb-6 flex-grow">
+                        I'm still working on this project, but I promise it'll be worth the wait.
+                    </p>
+
+                    <div class="space-y-2 mb-4 md:mb-6 text-[10px] text-gray-500 font-mono">
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>THREADS</span>
+                            <span class="text-hud-white">128 / Q-Core</span>
+                        </div>
+                        <div class="flex justify-between border-b border-hud-silver pb-1">
+                            <span>THERMALS</span>
+                            <span class="text-hud-white">PASSIVE</span>
+                        </div>
+                    </div>
+
+                    <a href="/hatsumeika/products/product3/" class="tactile-element block w-full text-center border border-hud-white bg-hud-white text-hud-black py-3 text-xs font-bold tracking-[0.2em] hover:bg-hud-black hover:text-hud-white transition-colors duration-200">
+                        INSPECT MODULE
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-hud-silver bg-hud-dark mt-20">
+        <div class="max-w-7xl mx-auto px-4 py-8 md:py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 md:mb-12">
+                <div class="md:col-span-2 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <img src="./images/logo.svg" alt="Logo" class="h-6 w-auto object-contain opacity-80">
+                        <div class="font-display font-bold text-xl tracking-[0.2em]">HATSUMEIKA</div>
+                    </div>
+                    <p class="text-xs text-gray-500 max-w-sm leading-relaxed">
+                        Showing that tech doesn't always have to be cold and bland, I aim to express myself not just through the tech, but through design and aesthetic.
+                    </p>
+                </div>
+                <div class="space-y-2 text-xs text-gray-500 font-mono">
+                    <div class="text-hud-white mb-2 tracking-widest">COORDINATES</div>
+                    <div>LAT: 35.6895° N</div>
+                    <div>LNG: 139.6917° E</div>
+                    <div>SECTOR: SHIBUYA // TOKYO</div>
+                </div>
+                <div class="space-y-2 text-xs text-gray-500 font-mono">
+                    <div class="text-hud-white mb-2 tracking-widest">SYSTEM</div>
+                    <div>VER: 4.2.0-STABLE</div>
+                    <div>UPTIME: 99.998%</div>
+                    <div>ENCRYPTION: ACTIVE</div>
+                </div>
+            </div>
+            
+            <div class="border-t border-hud-silver pt-6 md:pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="w-full md:w-64">
+                    <div class="barcode mb-2"></div>
+                    <div class="text-[10px] text-gray-600 tracking-[0.3em] text-center">HX-8849-2026-ALPHA</div>
+                </div>
+                <div class="text-[10px] text-gray-600 tracking-widest text-center md:text-right">
+                    © 2026 HATSUMEIKA LABS. ALL RIGHTS RESERVED.<br>
+                    UNAUTHORIZED REPLICATION IS STRICTLY PROHIBITED.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Web Audio API Setup (Minimalist & Subtle) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let sfxEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playHoverSound() {
+            if (!sfxEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            // Soft, high-frequency blip (very short, very quiet)
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(2200, audioCtx.currentTime + 0.04);
+            
+            // Extremely low gain for subtlety
+            gainNode.gain.setValueAtTime(0.015, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.04);
+        }
+
+        function playClickSound() {
+            if (!sfxEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            // Soft mechanical click (triangle wave, lower frequency decay)
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.08);
+            
+            gainNode.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        // --- Tactile Feedback Attachment ---
+        function attachTactileFeedback() {
+            const elements = document.querySelectorAll('.tactile-element, button, a');
+            elements.forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    initAudio();
+                    playHoverSound();
+                });
+                el.addEventListener('click', () => {
+                    initAudio();
+                    playClickSound();
+                });
+            });
+        }
+
+        // --- 3D Model Hover Rotation Logic ---
+        function setupModelViewers() {
+            const models = document.querySelectorAll('model-viewer');
+            const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+            models.forEach(model => {
+                if (isTouchDevice) {
+                    // On mobile/touch devices, enable auto-rotate permanently since hover doesn't exist
+                    model.setAttribute('auto-rotate', '');
+                    model.setAttribute('rotation-per-second', '30deg');
+                } else {
+                    // On desktop, rotate only on hover
+                    model.addEventListener('mouseenter', () => {
+                        model.setAttribute('auto-rotate', '');
+                        model.setAttribute('rotation-per-second', '30deg');
+                    });
+                    model.addEventListener('mouseleave', () => {
+                        model.removeAttribute('auto-rotate');
+                    });
+                }
+            });
+        }
+
+        // --- SFX Toggle Logic ---
+        const sfxToggle = document.getElementById('sfx-toggle');
+        const sfxStatus = document.getElementById('sfx-status');
+        const sfxStatusMobile = document.getElementById('sfx-status-mobile');
+        const sfxIndicator = sfxToggle.querySelector('span');
+
+        sfxToggle.addEventListener('click', () => {
+            initAudio();
+            playClickSound();
+            sfxEnabled = !sfxEnabled;
+            if (sfxEnabled) {
+                sfxStatus.textContent = 'SFX: ON';
+                sfxStatusMobile.textContent = 'SFX';
+                sfxIndicator.classList.remove('bg-gray-600');
+                sfxIndicator.classList.add('bg-hud-white');
+            } else {
+                sfxStatus.textContent = 'SFX: OFF';
+                sfxStatusMobile.textContent = 'SFX';
+                sfxIndicator.classList.remove('bg-hud-white');
+                sfxIndicator.classList.add('bg-gray-600');
+            }
+        });
+
+        // --- System Clock ---
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            document.getElementById('system-clock').textContent = `SYS_TIME // ${timeString}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- Initialize on Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            attachTactileFeedback();
+            setupModelViewers();
+            // Initialize audio context on first interaction anywhere on the page to comply with browser policies
+            document.body.addEventListener('click', initAudio, { once: true });
+            document.body.addEventListener('touchstart', initAudio, { once: true });
+        });
+    </script>
+</body>
+</html>
